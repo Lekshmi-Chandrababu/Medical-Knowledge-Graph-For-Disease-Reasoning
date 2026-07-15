@@ -1,0 +1,33 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables (contains API keys)
+.env
+
+# Database
+database.db
+
+# Generated outputs
+outputs/
+
+# Uploaded images/files
+uploads/
+
+# Large datasets (if not required for running)
+data/
+
+# AI models (if large)
+models/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# VS Code
+.vscode/
+
+# Operating System files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical KG — Create Account</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Syne:wght@400;500;600;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --aqua:  #06b6d4;
+  --aqua2: #22d3ee;
+  --aqua3: #67e8f9;
+  --teal:  #0d9488;
+  --teal2: #2dd4bf;
+  --ink:   #0c1929;
+  --ink2:  #0f2d47;
+  --line:  rgba(6,182,212,.18);
+  --white: #ffffff;
+}
+
+html,body{height:100%;overflow:hidden}
+
+body{
+  font-family:'Syne',sans-serif;
+  background:var(--ink);
+  color:var(--white);
+  display:flex;
+  min-height:100vh;
+  cursor:none;
+}
+
+.cursor{width:9px;height:9px;border-radius:50%;background:var(--aqua);
+        position:fixed;top:0;left:0;pointer-events:none;z-index:9999;
+        transform:translate(-50%,-50%);mix-blend-mode:difference}
+.cursor-ring{width:34px;height:34px;border-radius:50%;
+             border:1.5px solid rgba(6,182,212,.4);
+             position:fixed;top:0;left:0;pointer-events:none;z-index:9998;
+             transform:translate(-50%,-50%);
+             transition:transform .12s cubic-bezier(.23,1,.32,1)}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(6,182,212,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(6,182,212,.035) 1px,transparent 1px);
+  background-size:72px 72px;pointer-events:none;z-index:0;
+}
+
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.orb1{width:500px;height:500px;top:-160px;right:-80px;
+      background:radial-gradient(circle,rgba(6,182,212,.1),transparent 60%)}
+.orb2{width:350px;height:350px;bottom:-80px;left:-60px;
+      background:radial-gradient(circle,rgba(45,212,191,.08),transparent 60%)}
+
+/* ── LEFT PANEL ── */
+.left{
+  width:52%;display:flex;flex-direction:column;
+  justify-content:center;padding:0 64px;
+  position:relative;z-index:1;
+  border-right:1px solid var(--line);
+}
+
+.back-link{
+  position:absolute;top:36px;left:48px;
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.35);text-decoration:none;
+  display:flex;align-items:center;gap:8px;transition:color .2s;
+}
+.back-link:hover{color:var(--aqua2)}
+.back-link::before{content:'←';font-size:14px}
+
+.left-logo{
+  display:flex;align-items:center;gap:12px;margin-bottom:48px;
+}
+.logo-dot{width:8px;height:8px;border-radius:50%;
+          background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+.logo-text{font-family:'Syne',sans-serif;font-size:13px;
+           font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+
+.left-eyebrow{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--aqua2);margin-bottom:18px;
+  display:flex;align-items:center;gap:10px;
+}
+.left-eyebrow::before{content:'';width:24px;height:1px;background:var(--aqua2)}
+
+.left-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(44px,5vw,68px);
+  line-height:1.0;letter-spacing:-.02em;
+  font-weight:300;margin-bottom:18px;
+}
+.left-title em{
+  display:block;font-style:italic;font-weight:600;
+  background:linear-gradient(135deg,var(--aqua2),var(--teal2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.left-sub{
+  font-size:14px;color:rgba(255,255,255,.42);
+  line-height:1.8;max-width:360px;font-weight:400;
+  margin-bottom:40px;
+}
+
+/* feature list */
+.feat-list{display:flex;flex-direction:column;gap:14px}
+.feat-item{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:14px 16px;border:1px solid var(--line);
+  background:rgba(6,182,212,.02);
+  transition:border-color .2s,background .2s;
+}
+.feat-item:hover{border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.04)}
+.feat-num{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;color:var(--aqua2);
+  flex-shrink:0;padding-top:2px;
+}
+.feat-text{font-size:12px;color:rgba(255,255,255,.45);line-height:1.6}
+.feat-text strong{color:rgba(255,255,255,.75);font-weight:600;display:block;margin-bottom:2px}
+
+.left-footer{
+  position:absolute;bottom:36px;left:48px;
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;color:rgba(255,255,255,.2);
+}
+
+/* ── RIGHT PANEL ── */
+.right{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  padding:40px 56px;position:relative;z-index:1;
+}
+
+.form-box{width:100%;max-width:400px}
+
+.form-eyebrow{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--aqua2);margin-bottom:14px;
+}
+.form-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:42px;font-weight:300;
+  letter-spacing:-.02em;line-height:1.1;margin-bottom:8px;
+}
+.form-title strong{font-weight:600;font-style:italic}
+.form-sub{font-size:13px;color:rgba(255,255,255,.38);margin-bottom:36px;line-height:1.6}
+
+.flash{
+  padding:12px 16px;margin-bottom:24px;
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.06em;border:1px solid rgba(248,113,113,.3);
+  background:rgba(248,113,113,.06);color:#f87171;
+}
+.flash.success{
+  border-color:rgba(74,222,128,.3);
+  background:rgba(74,222,128,.06);color:#4ade80;
+}
+
+.field{margin-bottom:20px}
+.field-label{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,255,255,.35);margin-bottom:8px;display:block;
+}
+.field-input{
+  width:100%;background:rgba(255,255,255,.04);
+  border:1px solid rgba(6,182,212,.2);border-radius:0;
+  padding:14px 16px;font-size:14px;font-family:'Syne',sans-serif;
+  color:var(--white);transition:border-color .2s,background .2s;outline:none;
+}
+.field-input::placeholder{color:rgba(255,255,255,.2)}
+.field-input:focus{
+  border-color:rgba(6,182,212,.5);
+  background:rgba(6,182,212,.05);
+  box-shadow:0 0 0 1px rgba(6,182,212,.12);
+}
+
+.btn-submit{
+  width:100%;padding:15px;margin-top:8px;
+  background:linear-gradient(135deg,var(--aqua),var(--teal));
+  color:var(--white);border:none;border-radius:0;
+  font-family:'DM Mono',monospace;font-size:12px;
+  letter-spacing:.12em;text-transform:uppercase;font-weight:500;
+  cursor:pointer;transition:opacity .2s,transform .15s;
+  position:relative;overflow:hidden;
+}
+.btn-submit::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom,rgba(255,255,255,.1),transparent);
+}
+.btn-submit:hover{opacity:.9;transform:translateY(-1px)}
+.btn-submit:active{transform:none}
+
+.form-divider{
+  display:flex;align-items:center;gap:12px;margin:26px 0;
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.2);
+}
+.form-divider::before,.form-divider::after{content:'';flex:1;height:1px;background:rgba(6,182,212,.12)}
+
+.form-footer{
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.06em;color:rgba(255,255,255,.3);text-align:center;
+}
+.form-footer a{color:var(--aqua2);text-decoration:none;transition:color .2s}
+.form-footer a:hover{color:var(--aqua3)}
+
+/* responsive */
+@media(max-width:900px){
+  body{flex-direction:column;overflow:auto}
+  html,body{height:auto}
+  .left{width:100%;padding:80px 28px 40px;border-right:none;border-bottom:1px solid var(--line)}
+  .left-title{font-size:40px}
+  .right{padding:40px 28px}
+  .feat-list{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cur"></div>
+<div class="cursor-ring" id="curRing"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- LEFT -->
+<div class="left">
+  <a href="/" class="back-link">Home</a>
+
+  <div class="left-logo">
+    <span class="logo-dot"></span>
+    <span class="logo-text">Medical KG</span>
+  </div>
+
+  <div class="left-eyebrow">Join the platform</div>
+
+  <h1 class="left-title">
+    Create your<br>
+    <em>Account</em>
+  </h1>
+
+  <p class="left-sub">
+    Access the full pipeline — image captioning,
+    triplet extraction, knowledge graph construction
+    and explainable disease prediction.
+  </p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <span class="feat-num">01</span>
+      <div class="feat-text">
+        <strong>Single Analysis</strong>
+        Upload an X-ray + report and get an explainable diagnosis with KG visualization
+      </div>
+    </div>
+    <div class="feat-item">
+      <span class="feat-num">02</span>
+      <div class="feat-text">
+        <strong>Temporal Comparison</strong>
+        Compare two visits and track disease progression over time
+      </div>
+    </div>
+    <div class="feat-item">
+      <span class="feat-num">03</span>
+      <div class="feat-text">
+        <strong>PDF Reports</strong>
+        Download detailed reports with triplets, confidence scores and reasoning
+      </div>
+    </div>
+  </div>
+
+  <div class="left-footer">MCA Project · CUCEK 2024–2026</div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+  <div class="form-box">
+
+    <div class="form-eyebrow">Get started</div>
+    <h2 class="form-title">New<br><strong>Account</strong></h2>
+    <p class="form-sub">Join Medical KG and start analysing</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for c,m in messages %}
+        <div class="flash {{ c }}">{{ m }}</div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <form method="POST">
+      <div class="field">
+        <label class="field-label">Email</label>
+        <input type="email" name="email" class="field-input"
+               placeholder="you@example.com" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label class="field-label">Password</label>
+        <input type="password" name="password" class="field-input"
+               placeholder="••••••••" required autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn-submit">Create Account →</button>
+    </form>
+
+    <div class="form-divider">or</div>
+
+    <div class="form-footer">
+      Already have an account?
+      <a href="/login">Sign in here</a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const cur=document.getElementById('cur');
+const ring=document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+});
+(function anim(){
+  rx+=(mx-rx)*.12;ry+=(my-ry)*.12;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(anim);
+})();
+</script>
+</body>
+</html>

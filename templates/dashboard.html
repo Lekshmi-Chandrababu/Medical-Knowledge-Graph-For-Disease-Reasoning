@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical KG — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Syne:wght@400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --aqua:    #06b6d4;
+  --aqua2:   #22d3ee;
+  --aqua3:   #67e8f9;
+  --teal:    #0d9488;
+  --teal2:   #2dd4bf;
+  --ink:     #0c1929;
+  --ink2:    #0d2137;
+  --ink3:    #102840;
+  --line:    rgba(6,182,212,.12);
+  --line2:   rgba(6,182,212,.2);
+  --white:   #ffffff;
+  --dim:     rgba(255,255,255,.55);
+  --dimmer:  rgba(255,255,255,.28);
+  --dimmest: rgba(255,255,255,.14);
+  --red:     #f87171;
+  --green:   #4ade80;
+  --amber:   #fbbf24;
+  --purple:  #a78bfa;
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:'Syne',sans-serif;
+  background:var(--ink);
+  color:var(--white);
+  min-height:100vh;
+  cursor:default;
+}
+
+/* ── grid overlay (matches welcome/login) ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(6,182,212,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(6,182,212,.03) 1px,transparent 1px);
+  background-size:72px 72px;pointer-events:none;z-index:0;
+}
+
+/* ── orbs ── */
+.orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0}
+.orb1{width:600px;height:600px;top:-180px;left:-100px;
+      background:radial-gradient(circle,rgba(6,182,212,.07),transparent 65%)}
+.orb2{width:400px;height:400px;bottom:-100px;right:-80px;
+      background:radial-gradient(circle,rgba(45,212,191,.06),transparent 65%)}
+
+/* ── custom cursor ── */
+body{cursor:none}
+.cursor{width:9px;height:9px;border-radius:50%;background:var(--aqua);
+        position:fixed;top:0;left:0;pointer-events:none;z-index:99999;
+        transform:translate(-50%,-50%);mix-blend-mode:difference}
+.cursor-ring{width:34px;height:34px;border-radius:50%;
+             border:1.5px solid rgba(6,182,212,.4);
+             position:fixed;top:0;left:0;pointer-events:none;z-index:99998;
+             transform:translate(-50%,-50%);
+             transition:transform .12s cubic-bezier(.23,1,.32,1)}
+
+/* ━━━━━ TOPBAR ━━━━━ */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 40px;height:58px;
+  border-bottom:1px solid var(--line);
+  background:rgba(12,25,41,.88);
+  backdrop-filter:blur(16px);
+  animation:fadeDown .5s ease both;
+}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.logo-dot{width:8px;height:8px;border-radius:50%;
+          background:var(--aqua);box-shadow:0 0 8px var(--aqua);flex-shrink:0}
+.logo-name{
+  font-family:'Syne',sans-serif;font-size:13px;
+  font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+}
+.logo-sub{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--aqua2);margin-left:4px;
+}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.user-pill{
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.08em;color:var(--dimmer);
+  border:1px solid var(--line2);padding:5px 12px;border-radius:999px;
+}
+.logout-link{
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dimmer);text-decoration:none;
+  border:1px solid var(--line);padding:6px 14px;
+  transition:all .2s;
+}
+.logout-link:hover{color:var(--red);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.05)}
+
+/* ━━━━━ CONTENT WRAP ━━━━━ */
+.wrap{
+  position:relative;z-index:1;
+  max-width:1100px;margin:0 auto;
+  padding:36px 32px 80px;
+}
+@media(max-width:768px){.wrap{padding:24px 16px 60px}}
+
+/* ━━━━━ FLASH ━━━━━ */
+.flash{
+  padding:12px 16px;margin-bottom:20px;
+  font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;
+  border:1px solid;animation:fadeDown .3s ease;
+}
+.flash.error  {color:var(--red);  border-color:rgba(248,113,113,.3); background:rgba(248,113,113,.05)}
+.flash.success{color:var(--green);border-color:rgba(74,222,128,.3);  background:rgba(74,222,128,.05)}
+
+/* ━━━━━ SECTION HEADER ━━━━━ */
+.sec-head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:36px 0 18px;border-bottom:1px solid var(--line);
+  margin-bottom:24px;gap:12px;flex-wrap:wrap;
+  animation:fadeUp .5s ease both;
+}
+.sec-eyebrow{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--aqua2);
+  margin-bottom:6px;
+}
+.sec-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:28px;font-weight:300;letter-spacing:-.01em;color:var(--white);
+}
+.sec-title em{font-style:italic;font-weight:600;color:var(--aqua2)}
+.sec-link{
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;
+  color:var(--dimmer);text-decoration:none;
+  border-bottom:1px solid var(--line2);padding-bottom:2px;
+  transition:color .2s,border-color .2s;white-space:nowrap;
+}
+.sec-link:hover{color:var(--white);border-color:var(--white)}
+
+/* ━━━━━ LABEL ━━━━━ */
+.lbl{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dimmer);margin-bottom:8px;display:block;
+}
+
+/* ━━━━━ CARD (dark glass) ━━━━━ */
+.card{
+  background:rgba(13,33,55,.6);
+  border:1px solid var(--line);
+  padding:28px;
+  position:relative;overflow:hidden;
+  animation:fadeUp .5s ease both;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(to right,transparent,rgba(6,182,212,.2),transparent);
+}
+.card+.card{margin-top:16px}
+.card:nth-child(2){animation-delay:.07s}
+.card:nth-child(3){animation-delay:.14s}
+
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;gap:12px;
+}
+.card-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:20px;font-weight:400;letter-spacing:-.01em;
+  display:flex;align-items:center;gap:10px;
+}
+.card-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--aqua);box-shadow:0 0 6px var(--aqua);flex-shrink:0;
+}
+.card-dot.purple{background:var(--purple);box-shadow:0 0 6px var(--purple)}
+.card-dot.slate {background:rgba(255,255,255,.3);box-shadow:none}
+
+/* ━━━━━ GRID ━━━━━ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+
+/* ━━━━━ UPLOAD ZONE ━━━━━ */
+.upload-zone{
+  border:1px solid var(--line2);padding:18px;
+  background:rgba(6,182,212,.03);
+  transition:border-color .2s,background .2s;cursor:pointer;
+  position:relative;
+}
+.upload-zone:hover{border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.06)}
+.upload-zone input[type=file]{width:100%;font-size:12px;color:var(--dimmer);cursor:pointer;font-family:'DM Mono',monospace}
+.upload-zone input[type=file]::file-selector-button{
+  background:transparent;color:var(--aqua2);
+  border:1px solid rgba(6,182,212,.3);
+  padding:5px 14px;font-size:11px;font-weight:500;
+  letter-spacing:.06em;cursor:pointer;margin-right:12px;
+  font-family:'DM Mono',monospace;transition:all .2s;
+  text-transform:uppercase;border-radius:0;
+}
+.upload-zone input[type=file]::file-selector-button:hover{
+  background:rgba(6,182,212,.1);border-color:var(--aqua2);
+}
+
+textarea{
+  width:100%;background:rgba(255,255,255,.03);
+  border:1px solid var(--line2);
+  padding:14px 16px;font-size:13px;font-family:'Syne',sans-serif;
+  color:var(--white);resize:vertical;
+  transition:border-color .2s,box-shadow .2s;outline:none;line-height:1.7;
+}
+textarea:focus{border-color:rgba(6,182,212,.4);box-shadow:0 0 0 1px rgba(6,182,212,.1)}
+textarea::placeholder{color:var(--dimmest)}
+
+/* ━━━━━ BUTTONS ━━━━━ */
+.btn-primary{
+  width:100%;padding:15px;margin-top:20px;
+  background:linear-gradient(135deg,var(--aqua),var(--teal));
+  color:var(--white);border:none;
+  font-family:'DM Mono',monospace;font-size:12px;
+  letter-spacing:.12em;text-transform:uppercase;font-weight:500;
+  cursor:pointer;transition:opacity .2s,transform .15s,box-shadow .2s;
+  position:relative;overflow:hidden;
+}
+.btn-primary::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom,rgba(255,255,255,.1),transparent);
+}
+.btn-primary:hover{opacity:.92;transform:translateY(-1px);box-shadow:0 8px 24px rgba(6,182,212,.25)}
+.btn-primary:active{transform:none}
+
+.btn-temporal{
+  display:flex;align-items:center;gap:10px;
+  background:rgba(6,182,212,.06);border:1px solid var(--line2);
+  padding:13px 24px;
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;font-weight:500;
+  color:var(--aqua2);cursor:pointer;transition:all .2s;
+}
+.btn-temporal:hover{background:rgba(6,182,212,.12);border-color:rgba(6,182,212,.4)}
+.btn-temporal-icon{
+  width:28px;height:28px;border:1px solid rgba(6,182,212,.3);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.btn-temporal-icon svg{width:14px;height:14px;color:var(--aqua2)}
+
+/* ━━━━━ DISEASE BANNER ━━━━━ */
+.disease-banner{
+  border:1px solid var(--line2);padding:16px 20px;margin-bottom:18px;
+  background:rgba(13,148,136,.1);
+  display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;
+}
+.disease-banner::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:3px;background:var(--teal2);
+}
+.disease-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px;font-weight:600;color:var(--white);
+}
+.disease-tag{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--teal2);border:1px solid rgba(45,212,191,.3);
+  padding:3px 10px;flex-shrink:0;
+}
+
+/* ━━━━━ CONFIDENCE ━━━━━ */
+.conf-wrap{margin-bottom:18px}
+.conf-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.conf-track{
+  height:2px;background:rgba(255,255,255,.08);position:relative;
+}
+.conf-fill{position:absolute;top:0;left:0;height:2px;width:0%;transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+.conf-fill.high{background:linear-gradient(90deg,var(--teal2),var(--aqua2))}
+.conf-fill.medium{background:var(--amber)}
+.conf-fill.low{background:var(--red)}
+.conf-pct{font-family:'DM Mono',monospace;font-size:18px;font-weight:500;color:var(--white)}
+.conf-note{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;color:var(--dimmest);margin-top:8px}
+
+/* ━━━━━ REASONING ━━━━━ */
+.reasoning-box{
+  background:rgba(255,255,255,.03);border:1px solid var(--line);
+  padding:16px 18px;font-size:13px;line-height:1.85;
+  color:rgba(255,255,255,.6);max-height:260px;overflow-y:auto;
+}
+.reasoning-box pre{
+  font-family:'DM Mono',monospace;font-size:11px;
+  background:rgba(6,182,212,.05);border:1px solid var(--line);
+  padding:10px 14px;white-space:pre-wrap;margin-top:8px;
+  color:rgba(255,255,255,.5);
+}
+.reasoning-box::-webkit-scrollbar{width:3px}
+.reasoning-box::-webkit-scrollbar-track{background:transparent}
+.reasoning-box::-webkit-scrollbar-thumb{background:var(--line2)}
+
+/* ━━━━━ IMAGE FRAME ━━━━━ */
+.img-frame{
+  border:1px solid var(--line);background:rgba(6,182,212,.03);
+  position:relative;overflow:hidden;
+}
+.img-frame img{width:100%;object-fit:contain;max-height:280px;display:block;filter:brightness(.95) contrast(1.04)}
+.img-tag{
+  position:absolute;top:0;left:0;
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;
+  background:rgba(12,25,41,.85);color:var(--aqua2);padding:5px 10px;
+}
+
+/* ━━━━━ KG GRAPH ━━━━━ */
+.kg-section{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+.kg-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.kg-legend{display:flex;gap:16px;flex-wrap:wrap}
+.kg-legend-item{display:flex;align-items:center;gap:6px;
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--dimmer)}
+.kg-dot{width:8px;height:8px;flex-shrink:0}
+.kg-canvas{
+  height:300px;border:1px solid var(--line);
+  background:rgba(6,182,212,.02);
+}
+
+/* ━━━━━ COMPARISON ━━━━━ */
+.comp-box{border:1px solid var(--line);padding:20px 22px;margin-top:6px;position:relative}
+.comp-box::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.comp-box.w::before{background:var(--red)}
+.comp-box.i::before{background:var(--green)}
+.comp-box.s::before{background:var(--amber)}
+.comp-result{
+  font-family:'Cormorant Garamond',serif;
+  font-size:24px;font-weight:600;margin-bottom:10px;
+}
+.comp-result.w{color:var(--red)}
+.comp-result.i{color:var(--green)}
+.comp-result.s{color:var(--amber)}
+.comp-reason{font-size:13px;color:rgba(255,255,255,.5);line-height:1.8;
+  border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+
+/* ━━━━━ VISIT CARDS ━━━━━ */
+.visit-card{
+  background:rgba(255,255,255,.02);border:1px solid var(--line);
+  padding:22px;
+}
+.visit-head{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--aqua2);margin-bottom:16px;
+  display:flex;align-items:center;gap:10px;
+}
+.visit-num{
+  width:20px;height:20px;border:1px solid rgba(6,182,212,.3);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:10px;color:var(--aqua2);flex-shrink:0;
+}
+
+/* ━━━━━ DOWNLOAD STRIP ━━━━━ */
+.dl-strip{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;
+  border:1px solid var(--line);padding:18px 22px;margin-top:20px;
+  background:rgba(6,182,212,.04);
+}
+.dl-text h4{font-size:14px;font-weight:600;color:var(--white);margin-bottom:3px}
+.dl-text p{font-family:'DM Mono',monospace;font-size:11px;color:var(--dimmer)}
+.dl-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--teal2);color:var(--ink);
+  text-decoration:none;padding:10px 20px;
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;font-weight:500;
+  transition:all .2s;white-space:nowrap;
+}
+.dl-btn:hover{background:var(--aqua3);transform:translateY(-1px)}
+.dl-btn svg{width:13px;height:13px}
+
+/* ━━━━━ HISTORY TABLE ━━━━━ */
+.htable{width:100%;border-collapse:collapse}
+.htable th{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--dimmest);
+  padding:0 20px 12px 0;text-align:left;border-bottom:1px solid var(--line);
+}
+.htable td{
+  padding:13px 20px 13px 0;font-size:13px;
+  border-bottom:1px solid rgba(6,182,212,.06);vertical-align:middle;
+}
+.htable tr:last-child td{border-bottom:none}
+.htable tbody tr:hover td{background:rgba(6,182,212,.03)}
+.tbadge{
+  font-family:'DM Mono',monospace;font-size:10px;
+  letter-spacing:.08em;text-transform:uppercase;
+  padding:3px 10px;border:1px solid;
+}
+.tbadge.single  {color:var(--teal2);border-color:rgba(45,212,191,.3)}
+.tbadge.temporal{color:var(--purple);border-color:rgba(167,139,250,.3)}
+.prog{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;display:flex;align-items:center;gap:4px}
+.prog.up{color:var(--green)} .prog.dn{color:var(--red)} .prog.st{color:var(--amber)}
+.mbar-wrap{display:flex;align-items:center;gap:8px}
+.mbar-track{width:60px;height:1px;background:var(--line2)}
+.mbar-fill{height:1px;display:block}
+.mono{font-family:'DM Mono',monospace;font-size:11px;color:var(--dimmer)}
+
+/* ━━━━━ TEMPORAL TOGGLE ━━━━━ */
+.temporal-toggle-row{
+  display:flex;justify-content:center;
+  margin:8px 0;animation:fadeUp .5s ease .14s both;
+}
+
+/* ━━━━━ LOADING OVERLAY ━━━━━ */
+.ov{
+  display:none;position:fixed;inset:0;z-index:9999;
+  background:rgba(10,20,35,.88);backdrop-filter:blur(8px);
+  flex-direction:column;align-items:center;justify-content:center;
+}
+.ov.on{display:flex}
+.ov-card{
+  text-align:center;max-width:320px;
+  animation:pop .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+.ov-bar{
+  width:1px;height:56px;background:var(--teal2);margin:0 auto 28px;
+  animation:barGrow 1.1s ease-in-out infinite alternate;transform-origin:bottom;
+}
+@keyframes barGrow{from{height:20px}to{height:64px}}
+.ov-title{
+  font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:400;
+  color:var(--white);margin-bottom:8px;
+}
+.ov-sub{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;
+        color:var(--dimmer);line-height:1.6}
+.ov-steps{display:flex;gap:8px;justify-content:center;margin-top:20px}
+.ov-step{
+  font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dimmest);transition:color .3s;
+}
+.ov-step.lit{color:var(--aqua2)}
+
+/* ━━━━━ KEYFRAMES ━━━━━ */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes fadeUp  {from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none}}
+@keyframes pop     {from{opacity:0;transform:scale(.9)}        to{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<!-- cursor -->
+<div class="cursor" id="cur"></div>
+<div class="cursor-ring" id="curRing"></div>
+
+<!-- orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- loading overlay -->
+<div class="ov" id="ov">
+  <div class="ov-card">
+    <div class="ov-bar"></div>
+    <div class="ov-title" id="ov-title">Analyzing X-ray</div>
+    <div class="ov-sub" id="ov-sub">Running the knowledge graph pipeline</div>
+    <div class="ov-steps">
+      <div class="ov-step" id="s1">Caption</div>
+      <div class="ov-step">→</div>
+      <div class="ov-step" id="s2">Triplets</div>
+      <div class="ov-step">→</div>
+      <div class="ov-step" id="s3">Graph</div>
+      <div class="ov-step">→</div>
+      <div class="ov-step" id="s4">Disease</div>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━━━ TOPBAR ━━━━━ -->
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="logo-dot"></span>
+    <span class="logo-name">Medical KG</span>
+    <span class="logo-sub">/ Dashboard</span>
+  </div>
+  <div class="topbar-right">
+    <span class="user-pill" id="userPill">—</span>
+    <a href="/logout" class="logout-link">Logout ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- flash -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category,message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}{% endif %}
+  {% endwith %}
+
+  <!-- ══════════════ SINGLE UPLOAD FORM ══════════════ -->
+  {% if not analysis_type %}
+
+  <div class="sec-head">
+    <div>
+      <div class="sec-eyebrow">01 — Single Analysis</div>
+      <div class="sec-title">Upload <em>Medical Data</em></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <form method="POST" enctype="multipart/form-data">
+      <div class="grid2">
+        <div>
+          <span class="lbl">Chest X-ray / CT / MRI</span>
+          <div class="upload-zone">
+            <input type="file" name="image" accept="image/*">
+          </div>
+        </div>
+        <div>
+          <span class="lbl">Clinical / Radiology Report</span>
+          <textarea name="report" rows="5" placeholder="Paste the doctor's report here..."></textarea>
+          <div style="margin-top:14px">
+            <span class="lbl">Or upload .txt report</span>
+            <div class="upload-zone">
+              <input type="file" name="report_file" accept=".txt">
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="submit" name="action" value="single"
+              class="btn-primary" onclick="showOv('single')">
+        Analyze &amp; Generate Knowledge Graph →
+      </button>
+    </form>
+  </div>
+
+  <!-- temporal toggle -->
+  <div class="temporal-toggle-row">
+    <button class="btn-temporal" onclick="toggleTemporal()">
+      <div class="btn-temporal-icon">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+        </svg>
+      </div>
+      Temporal Analysis — Disease Progression
+    </button>
+  </div>
+
+  <!-- ══════════════ TEMPORAL FORM ══════════════ -->
+  <div id="temporalSection" style="display:none">
+
+  <div class="sec-head" style="padding-top:8px">
+    <div>
+      <div class="sec-eyebrow">02 — Temporal Analysis</div>
+      <div class="sec-title">Compare <em>Two Visits</em></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <form method="POST" enctype="multipart/form-data">
+      <div class="grid2">
+        <div class="visit-card">
+          <div class="visit-head"><span class="visit-num">1</span>Previous Visit</div>
+          <span class="lbl">Image</span>
+          <div class="upload-zone" style="margin-bottom:14px">
+            <input type="file" name="prev_image" accept="image/*">
+          </div>
+          <span class="lbl">Radiology Report</span>
+          <textarea name="prev_report" rows="4" placeholder="Paste previous report..."></textarea>
+          <div style="margin-top:12px">
+            <span class="lbl">Or upload .txt</span>
+            <div class="upload-zone"><input type="file" name="prev_report_file" accept=".txt"></div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="visit-head"><span class="visit-num">2</span>Current Visit</div>
+          <span class="lbl">Image</span>
+          <div class="upload-zone" style="margin-bottom:14px">
+            <input type="file" name="curr_image" accept="image/*">
+          </div>
+          <span class="lbl">Radiology Report</span>
+          <textarea name="curr_report" rows="4" placeholder="Paste current report..."></textarea>
+          <div style="margin-top:12px">
+            <span class="lbl">Or upload .txt</span>
+            <div class="upload-zone"><input type="file" name="curr_report_file" accept=".txt"></div>
+          </div>
+        </div>
+      </div>
+      <button type="submit" name="action" value="temporal"
+              class="btn-primary" onclick="showOv('temporal')">
+        Compare &amp; Analyze Progression →
+      </button>
+    </form>
+  </div>
+  </div>
+
+  <!-- ══════════════ HISTORY ══════════════ -->
+  {% if history %}
+  <div class="sec-head" style="margin-top:16px">
+    <div>
+      <div class="sec-eyebrow">03 — Records</div>
+      <div class="sec-title">Analysis <em>History</em></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="overflow-x:auto">
+      <table class="htable">
+        <thead>
+          <tr>
+            <th>#</th><th>Type</th><th>Predicted Disease</th>
+            <th>Confidence</th><th>Progression</th><th>Date &amp; Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in history %}
+          <tr>
+            <td class="mono">{{ row[0] }}</td>
+            <td><span class="tbadge {{ 'single' if row[1]=='Single' else 'temporal' }}">{{ row[1] }}</span></td>
+            <td style="font-weight:600;color:rgba(255,255,255,.85)">{{ row[2] }}</td>
+            <td>
+              {% set conf = row[6] if row[6] else 0 %}
+              <div class="mbar-wrap">
+                <div class="mbar-track">
+                  <span class="mbar-fill" style="width:{{ conf }}%;background:{% if conf>=80 %}var(--teal2){% elif conf>=65 %}var(--amber){% else %}var(--red){% endif %}"></span>
+                </div>
+                <span class="mono">{{ conf }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if row[5] %}
+                <span class="prog {% if 'Improved' in row[5] %}up{% elif 'Worsened' in row[5] %}dn{% else %}st{% endif %}">
+                  {% if 'Improved' in row[5] %}↑{% elif 'Worsened' in row[5] %}↓{% else %}→{% endif %}
+                  {{ row[5] }}
+                </span>
+              {% else %}<span class="mono">—</span>{% endif %}
+            </td>
+            <td class="mono">{{ row[7] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% endif %}{# end not analysis_type #}
+
+  <!-- ══════════════ SINGLE RESULTS ══════════════ -->
+  {% if analysis_type == "single" %}
+
+  <div class="sec-head">
+    <div>
+      <div class="sec-eyebrow">01 — Single Analysis</div>
+      <div class="sec-title">Analysis <em>Results</em></div>
+    </div>
+    <a href="/dashboard" class="sec-link">← New Analysis</a>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <!-- image -->
+      <div>
+        <span class="lbl">Uploaded Image</span>
+        <div class="img-frame">
+          {% if image_path %}
+          <img src="/{{ image_path }}" alt="X-ray">
+          <div class="img-tag">Chest X-ray</div>
+          {% endif %}
+        </div>
+      </div>
+      <!-- prediction -->
+      <div>
+        <span class="lbl">Predicted Disease</span>
+        <div class="disease-banner">
+          <div class="disease-name">{{ disease }}</div>
+          <div class="disease-tag">Predicted</div>
+        </div>
+
+        {% if confidence is defined and confidence %}
+        <div class="conf-wrap">
+          <div class="conf-header">
+            <span class="lbl" style="margin:0">Confidence</span>
+            <span class="conf-pct" id="cp-s">0%</span>
+          </div>
+          <div class="conf-track">
+            <div id="cf-s" class="conf-fill {% if confidence>=80 %}high{% elif confidence>=65 %}medium{% else %}low{% endif %}"></div>
+          </div>
+          <div class="conf-note">
+            {% if confidence>=80 %}Strong — multiple triplets aligned
+            {% elif confidence>=65 %}Moderate — some ambiguity
+            {% else %}Low — limited triplet evidence{% endif %}
+          </div>
+        </div>
+        <script>
+        setTimeout(()=>{
+          const b=document.getElementById('cf-s'),l=document.getElementById('cp-s'),t={{ confidence }};
+          b.style.width=t+'%';let c=0;const s=Math.ceil(t/40);
+          const i=setInterval(()=>{c=Math.min(c+s,t);l.textContent=c+'%';if(c>=t)clearInterval(i)},28);
+        },400);
+        </script>
+        {% endif %}
+
+        <span class="lbl">Explainable Reasoning Path</span>
+        <div class="reasoning-box">{{ reasoning | safe }}</div>
+      </div>
+    </div>
+
+    {% if graph_json %}
+    <div class="kg-section">
+      <div class="kg-header">
+        <span class="lbl" style="margin:0">Knowledge Graph <span style="font-weight:300;text-transform:none;letter-spacing:0;color:var(--dimmest)">&nbsp;— drag to explore</span></span>
+        <div class="kg-legend">
+          <div class="kg-legend-item"><div class="kg-dot" style="background:var(--teal2)"></div>Disease</div>
+          <div class="kg-legend-item"><div class="kg-dot" style="background:var(--purple)"></div>Symptom</div>
+          <div class="kg-legend-item"><div class="kg-dot" style="background:var(--amber)"></div>Finding</div>
+        </div>
+      </div>
+      <div id="kg-graph" class="kg-canvas"></div>
+    </div>
+    <script>
+    (function(){
+      const r={{ graph_json|safe }};
+      const N=new vis.DataSet(r.nodes.map(n=>({id:n.id,label:n.id,
+        color:{background:n.type==='disease'?'#0d9488':n.type==='symptom'?'#7c3aed':'#b45309',
+               border:n.type==='disease'?'#2dd4bf':n.type==='symptom'?'#a78bfa':'#fbbf24',
+               highlight:{background:'#134e4a',border:'#2dd4bf'}},
+        font:{color:'#fff',size:12,face:'DM Mono'},shape:'box',margin:10,borderWidth:1,borderWidthSelected:2})));
+      const E=new vis.DataSet(r.links.map(e=>({from:e.source,to:e.target,label:e.relation,arrows:'to',
+        color:{color:'rgba(255,255,255,.12)',highlight:'#2dd4bf'},
+        font:{size:10,color:'rgba(255,255,255,.3)',align:'middle',face:'DM Mono'},
+        smooth:{type:'curvedCW',roundness:.2}})));
+      new vis.Network(document.getElementById('kg-graph'),{nodes:N,edges:E},{
+        physics:{stabilization:{iterations:150}},interaction:{hover:true},layout:{randomSeed:42}});
+    })();
+    </script>
+    {% endif %}
+  </div>
+
+  {% endif %}
+
+  <!-- ══════════════ TEMPORAL RESULTS ══════════════ -->
+  {% if analysis_type == "temporal" %}
+
+  <div class="sec-head">
+    <div>
+      <div class="sec-eyebrow">02 — Temporal Analysis</div>
+      <div class="sec-title">Progression <em>Report</em></div>
+    </div>
+    <a href="/dashboard" class="sec-link">← New Analysis</a>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <!-- image + confidence -->
+      <div>
+        <span class="lbl">Current Visit Image</span>
+        <div class="img-frame">
+          {% if image_path %}
+          <img src="/{{ image_path }}" alt="X-ray">
+          <div class="img-tag">Current Visit</div>
+          {% endif %}
+        </div>
+
+        {% if confidence is defined and confidence %}
+        <div class="conf-wrap" style="margin-top:18px">
+          <div class="conf-header">
+            <span class="lbl" style="margin:0">Current Visit Confidence</span>
+            <span class="conf-pct" id="cp-t">0%</span>
+          </div>
+          <div class="conf-track">
+            <div id="cf-t" class="conf-fill {% if confidence>=80 %}high{% elif confidence>=65 %}medium{% else %}low{% endif %}"></div>
+          </div>
+        </div>
+        <script>
+        setTimeout(()=>{
+          const b=document.getElementById('cf-t'),l=document.getElementById('cp-t'),t={{ confidence }};
+          b.style.width=t+'%';let c=0;const s=Math.ceil(t/40);
+          const i=setInterval(()=>{c=Math.min(c+s,t);l.textContent=c+'%';if(c>=t)clearInterval(i)},28);
+        },400);
+        </script>
+        {% endif %}
+      </div>
+      <!-- progression report -->
+      <div>
+        <span class="lbl">Progression Report</span>
+        <div class="reasoning-box" style="max-height:310px">{{ reasoning | safe }}</div>
+      </div>
+    </div>
+
+    {% if graph_json %}
+    <div class="kg-section">
+      <div class="kg-header">
+        <span class="lbl" style="margin:0">Current Visit Knowledge Graph <span style="font-weight:300;text-transform:none;letter-spacing:0;color:var(--dimmest)">&nbsp;— drag to explore</span></span>
+        <div class="kg-legend">
+          <div class="kg-legend-item"><div class="kg-dot" style="background:var(--teal2)"></div>Disease</div>
+          <div class="kg-legend-item"><div class="kg-dot" style="background:var(--purple)"></div>Symptom</div>
+          <div class="kg-legend-item"><div class="kg-dot" style="background:var(--amber)"></div>Finding</div>
+        </div>
+      </div>
+      <div id="kg-graph-t" class="kg-canvas"></div>
+    </div>
+    <script>
+    (function(){
+      const r={{ graph_json|safe }};
+      const N=new vis.DataSet(r.nodes.map(n=>({id:n.id,label:n.id,
+        color:{background:n.type==='disease'?'#0d9488':n.type==='symptom'?'#7c3aed':'#b45309',
+               border:n.type==='disease'?'#2dd4bf':n.type==='symptom'?'#a78bfa':'#fbbf24'},
+        font:{color:'#fff',size:12,face:'DM Mono'},shape:'box',margin:10,borderWidth:1})));
+      const E=new vis.DataSet(r.links.map(e=>({from:e.source,to:e.target,label:e.relation,arrows:'to',
+        color:{color:'rgba(255,255,255,.12)'},
+        font:{size:10,color:'rgba(255,255,255,.3)',align:'middle',face:'DM Mono'},
+        smooth:{type:'curvedCW',roundness:.2}})));
+      new vis.Network(document.getElementById('kg-graph-t'),{nodes:N,edges:E},{
+        physics:{stabilization:{iterations:150}},interaction:{hover:true},layout:{randomSeed:42}});
+    })();
+    </script>
+    {% endif %}
+
+    <div class="dl-strip">
+      <div class="dl-text">
+        <h4>Download Report</h4>
+        <p>Full PDF — visits, triplets, confidence &amp; verdict</p>
+      </div>
+      <a href="/download-temporal-report" target="_blank" class="dl-btn">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+        </svg>
+        Download PDF
+      </a>
+    </div>
+  </div>
+
+  {% endif %}
+
+</div><!-- /wrap -->
+
+<script>
+/* cursor */
+const cur=document.getElementById('cur'),ring=document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(a)})();
+
+/* user pill — show email initial */
+(function(){
+  const pill=document.getElementById('userPill');
+  const email='{{ session.get("user","") if session else "" }}';
+  if(pill&&email) pill.textContent=email;
+})();
+
+/* temporal toggle */
+function toggleTemporal(){
+  const s=document.getElementById('temporalSection');
+  const hidden=s.style.display==='none'||s.style.display==='';
+  s.style.display=hidden?'block':'none';
+  if(hidden) requestAnimationFrame(()=>s.scrollIntoView({behavior:'smooth',block:'start'}));
+}
+
+/* loading overlay */
+function showOv(type){
+  const ov=document.getElementById('ov');
+  document.getElementById('ov-title').textContent=type==='temporal'?'Analyzing Two Visits':'Analyzing X-ray';
+  document.getElementById('ov-sub').textContent=type==='temporal'
+    ?'Running pipeline on both visits'
+    :'Caption → Triplets → Graph → Prediction';
+  ov.classList.add('on');
+  ['s1','s2','s3','s4'].forEach((id,i)=>setTimeout(()=>document.getElementById(id)?.classList.add('lit'),i*900));
+}
+</script>
+</body>
+</html>
