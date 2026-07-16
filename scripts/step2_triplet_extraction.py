@@ -4,7 +4,6 @@ import json
 
 OPENROUTER_API_KEY = "YOUR_OPENROUTER_API_KEY"   # ← Put your key here
 
-
 def extract_triplet(caption, report=""):
     combined_text = f"Image Caption: {caption}\nClinical Report: {report}"
 
