@@ -10,6 +10,33 @@
 
 ---
 
+## 📚 Table of Contents
+
+- [📌 Overview](#-overview)
+- [✨ Features](#-features)
+- [🏗 System Workflow](#-system-workflow)
+- [📂 Project Structure](#-project-structure)
+- [⚙ Technologies Used](#-technologies-used)
+- [🚀 Installation](#-installation)
+- [🔑 API Key Configuration](#-api-key-configuration)
+- [📸 Application Screenshots](#-application-screenshots)
+  - [Home Page](#home-page)
+  - [Features Page](#features-page)
+  - [Pipeline](#pipeline)
+  - [Dashboard](#dashboard)
+  - [Login](#login)
+  - [Single Analysis](#single-analysis)
+  - [AI Generated Output](#ai-generated-output)
+  - [Knowledge Graph](#knowledge-graph)
+  - [New Analysis](#new-analysis)
+  - [Analysis History](#analysis-history)
+  - [Temporal Analysis](#temporal-analysis)
+  - [Temporal Analysis Output](#temporal-analysis-output)
+  - [PDF Report](#pdf-report)
+- [🎯 Future Enhancements](#-future-enhancements)
+- [👩‍💻 Author](#-author)
+- [📜 License](#-license)
+
 # 📌 Overview
 
 Medical diagnosis often relies on interpreting radiology images and understanding relationships between clinical findings.
