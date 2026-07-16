@@ -266,7 +266,7 @@ OPENROUTER_API_KEY = "YOUR_OPENROUTER_API_KEY"
 
 ## Disease Progression Report
 
-![Report](assets/10.3.png)
+![Report](assets/10.4.png)
 
 ---
 
