@@ -13,6 +13,7 @@
 ## 📚 Table of Contents
 
 - [📌 Overview](#-overview)
+- [📌 Project Demo](#v-project-demo)
 - [✨ Features](#-features)
 - [🏗 System Workflow](#-system-workflow)
 - [📂 Project Structure](#-project-structure)
@@ -48,6 +49,10 @@ The system combines computer vision, large language models, RDF knowledge graphs
 Instead of producing only a diagnosis, the application explains **how the diagnosis is derived** through extracted medical entities and their relationships.
 
 ---
+
+# 🎥 Project Demo
+
+[![Watch the Demo](https://img.shields.io/badge/▶-Watch%20Demo-red?style=for-the-badge)](https://youtu.be/qMRK4eyeTfc)
 
 # ✨ Features
 
